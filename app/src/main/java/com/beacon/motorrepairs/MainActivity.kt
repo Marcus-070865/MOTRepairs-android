@@ -32,11 +32,11 @@ import kotlinx.coroutines.launch
 private val DarkBg = Color(0xFF080C14)
 private val CardBg = Color(0xFF111827)
 private val CardBorder = Color(0xFF1F2937)
-private val AccentBlue = Color(0xFFF59E0B)
+private val AccentBlue = Color(0xFF10B981)
 private val UkPlateYellow = Color(0xFFFACC15)
 private val UkPlateText = Color(0xFF0F172A)
 private val StatusGreen = Color(0xFF10B981)
-private val StatusAmber = Color(0xFFF59E0B)
+private val StatusAmber = Color(0xFF10B981)
 private val StatusRed = Color(0xFFEF4444)
 
 class MainActivity : ComponentActivity() {
@@ -147,8 +147,28 @@ private fun GarageScreen(vehicles: List<VehicleRecord>, repo: MotRepository, onL
                     Text("Try AB19 XYZ, LD21 MOT, W11 SOS or any UK reg", fontSize = 12.sp, color = Color(0xFF94A3B8))
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(value = reg, onValueChange = { reg = it.uppercase() }, singleLine = true, placeholder = { Text("AB19 XYZ") }, modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = UkPlateYellow, unfocusedContainerColor = UkPlateYellow, focusedTextColor = UkPlateText, unfocusedTextColor = UkPlateText))
+                        OutlinedTextField(
+                            value = reg,
+                            onValueChange = { reg = it.uppercase() },
+                            singleLine = true,
+                            textStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, fontSize = 16.sp, color = UkPlateText),
+                            placeholder = { Text("AB19 XYZ", color = UkPlateText.copy(alpha = 0.45f), fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, fontSize = 16.sp) },
+                            leadingIcon = {
+                                Box(Modifier.padding(start = 6.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF1D4ED8)).padding(horizontal = 5.dp, vertical = 6.dp)) {
+                                    Text("UK", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = UkPlateYellow,
+                                unfocusedContainerColor = UkPlateYellow,
+                                focusedTextColor = UkPlateText,
+                                unfocusedTextColor = UkPlateText,
+                                focusedBorderColor = UkPlateText,
+                                unfocusedBorderColor = UkPlateText.copy(alpha = 0.4f),
+                                cursorColor = UkPlateText
+                            )
+                        )
                         Spacer(Modifier.width(8.dp))
                         Button(onClick = { if (reg.isNotBlank()) { onLookup(reg); reg = "" } }, modifier = Modifier.height(56.dp)) { Text("Check") }
                     }
