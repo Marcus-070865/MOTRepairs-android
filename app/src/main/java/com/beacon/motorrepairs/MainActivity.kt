@@ -29,13 +29,13 @@ import androidx.compose.ui.unit.*
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 
-private val DarkBg = Color(0xFF0B1120)
-private val CardBg = Color(0xFF151F32)
-private val CardBorder = Color(0xFF26344D)
-private val AccentBlue = Color(0xFF38BDF8)
+private val DarkBg = Color(0xFF080C14)
+private val CardBg = Color(0xFF111827)
+private val CardBorder = Color(0xFF1F2937)
+private val AccentBlue = Color(0xFFF59E0B)
 private val UkPlateYellow = Color(0xFFFACC15)
 private val UkPlateText = Color(0xFF0F172A)
-private val StatusGreen = Color(0xFF22C55E)
+private val StatusGreen = Color(0xFF10B981)
 private val StatusAmber = Color(0xFFF59E0B)
 private val StatusRed = Color(0xFFEF4444)
 
@@ -101,7 +101,7 @@ fun MotorRepairsApp() {
                 if (!trialStatus.isPro) {
                     Row(
                         Modifier.fillMaxWidth().padding(12.dp, 6.dp).clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF1E293B)).clickable { showUpgradeDialog = true }.padding(12.dp, 8.dp),
+                            .background(Color(0xFF161E2E)).clickable { showUpgradeDialog = true }.padding(12.dp, 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(if (trialStatus.isTrialActive) "7-Day Trial: ${trialStatus.daysRemaining}d left" else "Trial Ended", color = Color.White, fontSize = 12.sp)
