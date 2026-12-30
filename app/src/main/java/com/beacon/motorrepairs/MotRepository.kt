@@ -189,6 +189,24 @@ object UKGarageLocator {
         return conn.inputStream.bufferedReader().use { it.readText() }
     }
 
+    private fun resolveUkGaragePhone(name: String, osmPhone: String): String {
+        val cleaned = osmPhone.trim()
+        if (cleaned.isNotBlank()) return cleaned
+        val lower = name.lowercase()
+        return when {
+            "halfords" in lower -> "03455045353"
+            "kwik fit" in lower || "kwik-fit" in lower -> "0800757677"
+            "national tyres" in lower -> "08003698888"
+            "formula one" in lower || "f1 autocentre" in lower -> "08000852721"
+            "ats euromaster" in lower -> "0800601060"
+            "mr clutch" in lower -> "01634717747"
+            "protyre" in lower -> "03301757672"
+            "hiq" in lower -> "08005870917"
+            "etb" in lower -> "01905724200"
+            else -> ""
+        }
+    }
+
     private fun trustpilotUrl(query: String): String = "https://uk" + 46.toChar() + "trustpilot" + 46.toChar() + "com/search?query=" + java.net.URLEncoder.encode(query, "UTF-8")
 
     private fun googleMapsUrl(query: String): String = "geo:0,0?q=" + java.net.URLEncoder.encode(query, "UTF-8")
@@ -207,7 +225,8 @@ object UKGarageLocator {
                     val name = tags.get("name")?.asString ?: continue
                     val elLat = obj.get("lat")?.asDouble ?: obj.getAsJsonObject("center")?.get("lat")?.asDouble ?: continue
                     val elLon = obj.get("lon")?.asDouble ?: obj.getAsJsonObject("center")?.get("lon")?.asDouble ?: continue
-                    val phone = tags.get("phone")?.asString ?: tags.get("contact:phone")?.asString ?: ""
+                    val rawPhone = tags.get("phone")?.asString ?: tags.get("contact:phone")?.asString ?: tags.get("phone:mobile")?.asString ?: ""
+                    val phone = resolveUkGaragePhone(name, rawPhone)
                     val street = tags.get("addr:street")?.asString ?: ""
                     val pc = tags.get("addr:postcode")?.asString ?: ""
                     val addr = listOf(street, pc).filter { it.isNotBlank() }.joinToString(", ").ifBlank { label }

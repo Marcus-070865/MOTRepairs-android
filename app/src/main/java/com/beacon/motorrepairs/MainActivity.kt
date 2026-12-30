@@ -306,7 +306,15 @@ private fun LocalGaragesScreen(hasFullAccess: Boolean, onRequirePro: () -> Unit)
                     Text("${g.ratingSource}" + (if (g.reviewCount > 0) " (${g.reviewCount} reviews)" else "") + " • ${"%.1f".format(g.distanceMiles)} mi", fontSize = 11.sp, color = AccentBlue)
                     Text(g.address, fontSize = 12.sp, color = Color(0xFF94A3B8)); Text(g.specialties, fontSize = 11.sp, color = Color(0xFFCBD5E1)); Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (g.phone.isNotBlank()) Button(onClick = { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${g.phone}"))) }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Call", fontSize = 12.sp) }
+                        if (g.phone.isNotBlank()) {
+                            Button(onClick = { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${g.phone}"))) }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Call", fontSize = 12.sp) }
+                        } else {
+                            OutlinedButton(onClick = {
+                                val q = Uri.encode("${g.name} ${g.address} phone number")
+                                val u = "https://www" + 46.toChar() + "google" + 46.toChar() + "com/search?q=$q"
+                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)))
+                            }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Find Phone", fontSize = 12.sp) }
+                        }
                         OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(g.trustpilotSearchUrl))) }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Trustpilot", fontSize = 12.sp) }
                         OutlinedButton(onClick = {
                             val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse(g.mapsUrl)).apply { setPackage("com.google.android.apps.maps") }
