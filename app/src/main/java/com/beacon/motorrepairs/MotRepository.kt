@@ -207,7 +207,7 @@ object UKGarageLocator {
         }
     }
 
-    private fun trustpilotUrl(query: String): String = "https://uk" + 46.toChar() + "trustpilot" + 46.toChar() + "com/search?query=" + java.net.URLEncoder.encode(query, "UTF-8")
+    private fun trustpilotUrl(query: String): String = "https://www" + 46.toChar() + "google" + 46.toChar() + "com/search?q=" + java.net.URLEncoder.encode("$query reviews", "UTF-8")
 
     private fun googleMapsUrl(query: String): String = "geo:0,0?q=" + java.net.URLEncoder.encode(query, "UTF-8")
 
@@ -233,9 +233,9 @@ object UKGarageLocator {
                     found.add(LocalGarage(
                         id = obj.get("id").asString, name = name, postcode = pc, address = addr,
                         phone = phone, distanceMiles = haversineMiles(lat, lon, elLat, elLon),
-                        ratingSource = "Trustpilot & Google", ratingScore = "Check Reviews", reviewCount = 0,
+                        ratingSource = "Google Reviews", ratingScore = "Check Reviews", reviewCount = 0,
                         specialties = "MOT • Servicing • Mechanical Repairs",
-                        trustpilotSearchUrl = trustpilotUrl(name),
+                        trustpilotSearchUrl = trustpilotUrl("$name $addr"),
                         mapsUrl = googleMapsUrl("$name $addr")
                     ))
                 }
@@ -315,8 +315,8 @@ object UKGarageLocator {
         }
 
     fun defaultLocalGarages(): List<LocalGarage> = listOf(
-        LocalGarage("mk41_mot", "Bedford Auto & MOT Centre", "MK41 0LF", "Elms Farm Industrial Estate, Bedford MK41 0LF", "01234355122", 0.8, "Trustpilot & Google", "4.7 ★", 194, "Class 4 MOT • Servicing • Brakes", trustpilotUrl("Bedford MOT MK41"), googleMapsUrl("MOT garage MK41 0LF Bedford")),
-        LocalGarage("b1_central_auto", "Birmingham City Auto Care", "B1 1AA", "Broad Street Corridor, Birmingham B1 1AA", "01216438800", 1.2, "Trustpilot & Google", "4.6 ★", 310, "MOT • Diagnostics • Hybrid & EV", trustpilotUrl("Birmingham MOT B1"), googleMapsUrl("MOT garage B1 1AA Birmingham"))
+        LocalGarage("mk41_mot", "Bedford Auto & MOT Centre", "MK41 0LF", "Elms Farm Industrial Estate, Bedford MK41 0LF", "01234355122", 0.8, "Google Reviews", "4.7 ★", 194, "Class 4 MOT • Servicing • Brakes", trustpilotUrl("Bedford MOT MK41"), googleMapsUrl("MOT garage MK41 0LF Bedford")),
+        LocalGarage("b1_central_auto", "Birmingham City Auto Care", "B1 1AA", "Broad Street Corridor, Birmingham B1 1AA", "01216438800", 1.2, "Google Reviews", "4.6 ★", 310, "MOT • Diagnostics • Hybrid & EV", trustpilotUrl("Birmingham MOT B1"), googleMapsUrl("MOT garage B1 1AA Birmingham"))
     )
 
     private fun haversineMiles(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
