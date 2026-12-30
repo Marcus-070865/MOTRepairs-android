@@ -295,6 +295,9 @@ private fun LocalGaragesScreen(hasFullAccess: Boolean, onRequirePro: () -> Unit)
 private fun RoadsideSosScreen(repo: MotRepository, vehicles: List<VehicleRecord>) {
     val ctx = LocalContext.current
     var loc by remember { mutableStateOf("Tap 'Get GPS' to read coordinates") }
+    var dialUnlocked by remember { mutableStateOf(false) }
+    var slidePos by remember { mutableFloatStateOf(0f) }
+
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { p ->
         val ok = p[Manifest.permission.ACCESS_FINE_LOCATION] == true || p[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         loc = if (ok) readGps(ctx) else "Location permission denied"
@@ -315,11 +318,47 @@ private fun RoadsideSosScreen(repo: MotRepository, vehicles: List<VehicleRecord>
                 }
             }
         }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = CardBg), modifier = Modifier.fillMaxWidth().border(1.dp, if (dialUnlocked) StatusGreen else StatusRed.copy(alpha = 0.6f), RoundedCornerShape(12.dp))) {
+                Column(Modifier.padding(12.dp)) {
+                    if (!dialUnlocked) {
+                        Text("Slide to unlock emergency & breakdown dialing", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = StatusAmber)
+                        Slider(
+                            value = slidePos,
+                            onValueChange = {
+                                slidePos = it
+                                if (it >= 0.88f) { dialUnlocked = true; slidePos = 1f }
+                            },
+                            onValueChangeFinished = { if (!dialUnlocked) slidePos = 0f },
+                            colors = SliderDefaults.colors(thumbColor = StatusRed, activeTrackColor = StatusRed, inactiveTrackColor = Color(0xFF1F2937))
+                        )
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Dialing Unlocked — Tap any number below", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = StatusGreen)
+                            TextButton(onClick = { dialUnlocked = false; slidePos = 0f }) { Text("Lock", color = StatusRed, fontSize = 12.sp) }
+                        }
+                    }
+                }
+            }
+        }
         items(repo.getBreakdownContacts()) { c ->
-            Card(colors = CardDefaults.cardColors(containerColor = CardBg), modifier = Modifier.fillMaxWidth().clickable { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${c.phone}"))) }) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CardBg),
+                modifier = Modifier.fillMaxWidth().clickable {
+                    if (dialUnlocked) ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${c.phone}")))
+                    else Toast.makeText(ctx, "Slide the safety bar above to unlock dialing", Toast.LENGTH_SHORT).show()
+                }
+            ) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text(c.name, fontWeight = FontWeight.Bold, color = if (c.isEmergency) StatusRed else Color.White); Text(c.subtitle, fontSize = 12.sp, color = Color(0xFF94A3B8)) }
-                    Text(c.phone, color = AccentBlue, fontWeight = FontWeight.Bold)
+                    Column(Modifier.weight(1f)) {
+                        Text(c.name, fontWeight = FontWeight.Bold, color = if (c.isEmergency) StatusRed else Color.White)
+                        Text(c.subtitle, fontSize = 12.sp, color = Color(0xFF94A3B8))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.phone, color = if (dialUnlocked) AccentBlue else Color(0xFF64748B), fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(6.dp))
+                        Icon(if (dialUnlocked) Icons.Default.Call else Icons.Default.Lock, null, tint = if (dialUnlocked) StatusGreen else Color(0xFF64748B), modifier = Modifier.size(16.dp))
+                    }
                 }
             }
         }
