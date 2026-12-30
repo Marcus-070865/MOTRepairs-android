@@ -23,6 +23,11 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -143,7 +148,9 @@ private fun GarageScreen(vehicles: List<VehicleRecord>, repo: MotRepository, onL
                             colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = UkPlateYellow, unfocusedContainerColor = UkPlateYellow, focusedTextColor = UkPlateText, unfocusedTextColor = UkPlateText, cursorColor = UkPlateText)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Button(onClick = { if (reg.isNotBlank()) { onLookup(reg); reg = "" } }, modifier = Modifier.height(56.dp)) { Text("Check") }
+                        val kb = LocalSoftwareKeyboardController.current
+                        val fm = LocalFocusManager.current
+                        Button(onClick = { if (reg.isNotBlank()) { kb?.hide(); fm.clearFocus(); onLookup(reg); reg = "" } }, modifier = Modifier.height(56.dp)) { Text("Check") }
                     }
                 }
             }
@@ -265,13 +272,26 @@ private fun LocalGaragesScreen(hasFullAccess: Boolean, onRequirePro: () -> Unit)
                         TextButton(onClick = { permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }) { Icon(Icons.Default.MyLocation, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Use GPS", fontSize = 12.sp) }
                     }
                     Text(areaLabel, fontSize = 12.sp, color = AccentBlue, fontWeight = FontWeight.SemiBold); Spacer(Modifier.height(8.dp))
+                    val kb = LocalSoftwareKeyboardController.current
+                    val fm = LocalFocusManager.current
+                    fun triggerFind() {
+                        kb?.hide()
+                        fm.clearFocus()
+                        if (!hasFullAccess) { onRequirePro(); return }
+                        if (postcode.isNotBlank()) scope.launch { loading = true; val (a, l) = UKGarageLocator.findGaragesNearPostcode(postcode); areaLabel = a; garages = l; loading = false }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(postcode, { postcode = it.uppercase() }, singleLine = true, placeholder = { Text("UK Postcode (e.g. MK41, B1)") }, modifier = Modifier.weight(1f))
+                        OutlinedTextField(
+                            value = postcode,
+                            onValueChange = { postcode = it.uppercase() },
+                            singleLine = true,
+                            placeholder = { Text("UK Postcode (e.g. MK41, B1)") },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { triggerFind() }),
+                            modifier = Modifier.weight(1f)
+                        )
                         Spacer(Modifier.width(8.dp))
-                        Button(onClick = {
-                            if (!hasFullAccess) { onRequirePro(); return@Button }
-                            if (postcode.isNotBlank()) scope.launch { loading = true; val (a, l) = UKGarageLocator.findGaragesNearPostcode(postcode); areaLabel = a; garages = l; loading = false }
-                        }, modifier = Modifier.height(56.dp)) { Text(if (loading) "..." else "Find") }
+                        Button(onClick = { triggerFind() }, modifier = Modifier.height(56.dp)) { Text(if (loading) "..." else "Find") }
                     }
                 }
             }
