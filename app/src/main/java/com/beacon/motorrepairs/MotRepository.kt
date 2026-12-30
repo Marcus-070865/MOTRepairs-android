@@ -180,22 +180,12 @@ data class LocalGarage(
 )
 
 object UKGarageLocator {
-    suspend fun findGaragesNearPostcode(rawPostcode: String): Pair<String, List<LocalGarage>> =
+    private suspend fun queryOverpassAround(lat: Double, lon: Double, label: String): Pair<String, List<LocalGarage>> =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val clean = rawPostcode.trim().uppercase()
-            if (clean.isBlank()) return@withContext ("Bedford (MK41)" to defaultLocalGarages())
             runCatching {
-                val pcEncoded = java.net.URLEncoder.encode(clean, "UTF-8")
-                val pcJson = java.net.URL("https://" + "api.postcodes.io/postcodes/$pcEncoded").readText()
-                val res = com.google.gson.JsonParser.parseString(pcJson).asJsonObject.getAsJsonObject("result")
-                val lat = res.get("latitude").asDouble
-                val lon = res.get("longitude").asDouble
-                val district = res.get("admin_district")?.asString ?: clean
-
-                val query = "[out:json][timeout:10];(node[\"shop\"=\"car_repair\"](around:8000,$lat,$lon);way[\"shop\"=\"car_repair\"](around:8000,$lat,$lon););out center 15;"
+                val query = "[out:json][timeout:12];(node[\"shop\"=\"car_repair\"](around:10000,$lat,$lon);way[\"shop\"=\"car_repair\"](around:10000,$lat,$lon);node[\"amenity\"=\"car_repair\"](around:10000,$lat,$lon););out center 20;"
                 val ovJson = java.net.URL("https://" + "overpass-api.de/api/interpreter?data=" + java.net.URLEncoder.encode(query, "UTF-8")).readText()
                 val elements = com.google.gson.JsonParser.parseString(ovJson).asJsonObject.getAsJsonArray("elements")
-
                 val found = mutableListOf<LocalGarage>()
                 for (el in elements) {
                     val obj = el.asJsonObject
@@ -204,62 +194,63 @@ object UKGarageLocator {
                     val elLat = obj.get("lat")?.asDouble ?: obj.getAsJsonObject("center")?.get("lat")?.asDouble ?: continue
                     val elLon = obj.get("lon")?.asDouble ?: obj.getAsJsonObject("center")?.get("lon")?.asDouble ?: continue
                     val phone = tags.get("phone")?.asString ?: tags.get("contact:phone")?.asString ?: ""
-                    val street = tags.get("addr:street")?.asString ?: district
-                    val pc = tags.get("addr:postcode")?.asString ?: clean
-                    val dist = haversineMiles(lat, lon, elLat, elLon)
-                    val qName = java.net.URLEncoder.encode("$name $district", "UTF-8")
+                    val street = tags.get("addr:street")?.asString ?: ""
+                    val pc = tags.get("addr:postcode")?.asString ?: ""
+                    val addr = listOf(street, pc).filter { it.isNotBlank() }.joinToString(", ").ifBlank { label }
+                    val qName = java.net.URLEncoder.encode("$name $pc".trim(), "UTF-8")
                     val tpQ = java.net.URLEncoder.encode(name, "UTF-8")
                     found.add(LocalGarage(
-                        id = obj.get("id").asString, name = name, postcode = pc, address = "$street, $pc",
-                        phone = phone, distanceMiles = dist, ratingSource = "Trustpilot & Google",
-                        ratingScore = "Check Reviews", reviewCount = 0,
+                        id = obj.get("id").asString, name = name, postcode = pc, address = addr,
+                        phone = phone, distanceMiles = haversineMiles(lat, lon, elLat, elLon),
+                        ratingSource = "Trustpilot & Google", ratingScore = "Check Reviews", reviewCount = 0,
                         specialties = "MOT • Servicing • Mechanical Repairs",
                         trustpilotSearchUrl = "https://" + "https://trustpilot.com",
                         mapsUrl = "https://" + "https://google.com"
                     ))
                 }
                 val sorted = found.distinctBy { it.name.lowercase() }.sortedBy { it.distanceMiles }
-                "$district ($clean)" to (if (sorted.isNotEmpty()) sorted else defaultLocalGarages())
-            }.getOrDefault("Bedford & Birmingham Examples (MK41 / B1)" to defaultLocalGarages())
+                label to (if (sorted.isNotEmpty()) sorted else defaultLocalGarages())
+            }.getOrDefault(label to defaultLocalGarages())
+        }
+
+    suspend fun findGaragesNearPostcode(rawPostcode: String): Pair<String, List<LocalGarage>> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val clean = rawPostcode.trim().uppercase()
+            if (clean.isBlank()) return@withContext ("Enter UK postcode or tap Use GPS" to defaultLocalGarages())
+            runCatching {
+                val pcEncoded = java.net.URLEncoder.encode(clean, "UTF-8")
+                val pcJson = java.net.URL("https://" + "api.postcodes.io/postcodes/$pcEncoded").readText()
+                val res = com.google.gson.JsonParser.parseString(pcJson).asJsonObject.getAsJsonObject("result")
+                val district = res.get("admin_district")?.asString ?: clean
+                queryOverpassAround(res.get("latitude").asDouble, res.get("longitude").asDouble, "$district ($clean)")
+            }.getOrDefault("Could not look up $clean" to defaultLocalGarages())
         }
 
     suspend fun findGaragesNearCoords(lat: Double, lon: Double): Pair<String, List<LocalGarage>> =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
+            val label = runCatching {
                 val revJson = java.net.URL("https://" + "api.postcodes.io/postcodes?lon=$lon&lat=$lat").readText()
                 val resArr = com.google.gson.JsonParser.parseString(revJson).asJsonObject.getAsJsonArray("result")
                 val first = if (resArr != null && resArr.size() > 0) resArr[0].asJsonObject else null
-                val postcode = first?.get("postcode")?.asString ?: "MK41 0AA"
-                findGaragesNearPostcode(postcode)
-            }.getOrDefault("Bedford & Birmingham Examples (MK41 / B1)" to defaultLocalGarages())
+                val pc = first?.get("postcode")?.asString
+                val dist = first?.get("admin_district")?.asString
+                when {
+                    !dist.isNullOrBlank() && !pc.isNullOrBlank() -> "GPS: $dist ($pc)"
+                    !pc.isNullOrBlank() -> "GPS: $pc"
+                    else -> "GPS: %.4f, %.4f".format(lat, lon)
+                }
+            }.getOrDefault("GPS: %.4f, %.4f".format(lat, lon))
+            queryOverpassAround(lat, lon, label)
         }
 
     fun defaultLocalGarages(): List<LocalGarage> = listOf(
-        LocalGarage(
-            id = "mk41_mot", name = "Bedford Auto & MOT Centre", postcode = "MK41 0LF",
-            address = "Elms Farm Industrial Estate, Bedford MK41 0LF", phone = "01234355122", distanceMiles = 0.8,
-            ratingSource = "Trustpilot & Google", ratingScore = "4.7 ★", reviewCount = 194,
-            specialties = "Class 4 MOT • Servicing • Brakes & Clutches",
-            trustpilotSearchUrl = "https://" + "https://trustpilot.com",
-            mapsUrl = "https://" + "https://google.com"
-        ),
-        LocalGarage(
-            id = "b1_central_auto", name = "Birmingham City Auto Care", postcode = "B1 1AA",
-            address = "Broad Street Corridor, Birmingham B1 1AA", phone = "01216438800", distanceMiles = 1.2,
-            ratingSource = "Trustpilot & Google", ratingScore = "4.6 ★", reviewCount = 310,
-            specialties = "MOT • Diagnostics • Hybrid & EV Servicing",
-            trustpilotSearchUrl = "https://" + "https://trustpilot.com",
-            mapsUrl = "https://" + "https://google.com"
-        )
+        LocalGarage("mk41_mot", "Bedford Auto & MOT Centre", "MK41 0LF", "Elms Farm Industrial Estate, Bedford MK41 0LF", "01234355122", 0.8, "Trustpilot & Google", "4.7 ★", 194, "Class 4 MOT • Servicing • Brakes", "https://" + "https://trustpilot.com", "https://" + "https://google.com"),
+        LocalGarage("b1_central_auto", "Birmingham City Auto Care", "B1 1AA", "Broad Street Corridor, Birmingham B1 1AA", "01216438800", 1.2, "Trustpilot & Google", "4.6 ★", 310, "MOT • Diagnostics • Hybrid & EV", "https://" + "https://trustpilot.com", "https://" + "https://google.com")
     )
 
     private fun haversineMiles(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val r = 3958.8
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-            Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
-            Math.sin(dLon / 2) * Math.sin(dLon / 2)
+        val r = 3958.8; val dLat = Math.toRadians(lat2 - lat1); val dLon = Math.toRadians(lon2 - lon1)
+        val a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2)
         return r * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
     }
 }

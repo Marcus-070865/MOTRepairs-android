@@ -240,14 +240,20 @@ private fun LocalGaragesScreen(hasFullAccess: Boolean, onRequirePro: () -> Unit)
     var garages by remember { mutableStateOf(UKGarageLocator.defaultLocalGarages()) }
     var loading by remember { mutableStateOf(false) }
 
+    fun refreshByGps() {
+        scope.launch {
+            loading = true; areaLabel = "Acquiring live GPS..."
+            val loc = getFreshLocation(ctx)
+            if (loc != null) { val (a, l) = UKGarageLocator.findGaragesNearCoords(loc.latitude, loc.longitude); areaLabel = a; garages = l }
+            else { areaLabel = "GPS unavailable — enter UK postcode below (e.g. MK41, B1)" }
+            loading = false
+        }
+    }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { p ->
-        val ok = p[Manifest.permission.ACCESS_FINE_LOCATION] == true || p[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (ok) getLastLocation(ctx)?.let { loc -> scope.launch { loading = true; val (a, l) = UKGarageLocator.findGaragesNearCoords(loc.latitude, loc.longitude); areaLabel = a; garages = l; loading = false } }
+        if (p[Manifest.permission.ACCESS_FINE_LOCATION] == true || p[Manifest.permission.ACCESS_COARSE_LOCATION] == true) refreshByGps()
     }
     LaunchedEffect(Unit) {
-        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            getLastLocation(ctx)?.let { loc -> loading = true; val (a, l) = UKGarageLocator.findGaragesNearCoords(loc.latitude, loc.longitude); areaLabel = a; garages = l; loading = false }
-        }
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) refreshByGps()
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -368,8 +374,22 @@ private fun RoadsideSosScreen(repo: MotRepository, vehicles: List<VehicleRecord>
 @SuppressLint("MissingPermission")
 private fun getLastLocation(ctx: Context): Location? = runCatching {
     val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-    listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.minByOrNull { it.accuracy }
+    listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.minByOrNull { it.accuracy }
 }.getOrNull()
+
+@SuppressLint("MissingPermission")
+private suspend fun getFreshLocation(ctx: Context): Location? {
+    getLastLocation(ctx)?.let { return it }
+    return kotlinx.coroutines.withTimeoutOrNull(6000L) {
+        kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+            val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val listener = object : LocationListener { override fun onLocationChanged(l: Location) { lm.removeUpdates(this); if (cont.isActive) cont.resume(l) {} } }
+            val prov = when { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER; lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER; else -> null }
+            if (prov != null) { lm.requestLocationUpdates(prov, 0L, 0f, listener, android.os.Looper.getMainLooper()); cont.invokeOnCancellation { lm.removeUpdates(listener) } }
+            else if (cont.isActive) cont.resume(null) {}
+        }
+    }
+}
 
 @SuppressLint("MissingPermission")
 private fun readGps(ctx: Context): String {
