@@ -14,7 +14,8 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
-            android:name="com.beacon.motorrepairs.MainActivity"
+            Update MainActivity declaration from com.example.releasetracker.MainActivity to com.beacon.motorrepairs.MainActivity to resolve immediate ClassNotFoundException crash on app launch.
+
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
