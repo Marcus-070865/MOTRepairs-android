@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.releasetracker"
+    namespace = "com.beacon.motorrepairs"
     compileSdk = 35
 
     defaultConfig {

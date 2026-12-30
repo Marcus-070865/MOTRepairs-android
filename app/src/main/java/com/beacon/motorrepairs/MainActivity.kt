@@ -1,0 +1,302 @@
+package com.beacon.motorrepairs
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.*
+import android.content.pm.PackageManager
+import android.location.*
+import android.net.Uri
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.*
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
+
+private val DarkBg = Color(0xFF0B1120)
+private val CardBg = Color(0xFF151F32)
+private val CardBorder = Color(0xFF26344D)
+private val AccentBlue = Color(0xFF38BDF8)
+private val UkPlateYellow = Color(0xFFFACC15)
+private val UkPlateText = Color(0xFF0F172A)
+private val StatusGreen = Color(0xFF22C55E)
+private val StatusAmber = Color(0xFFF59E0B)
+private val StatusRed = Color(0xFFEF4444)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { MotorRepairsApp() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MotorRepairsApp() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val trialManager = remember { TrialManager(context) }
+    val garageStore = remember { GarageStore(context) }
+    val repository = remember { MotRepository() }
+    val updater = remember { AppUpdater(context) }
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var vehicles by remember { mutableStateOf(garageStore.loadVehicles()) }
+    var trialStatus by remember { mutableStateOf(trialManager.getStatus()) }
+    var editingVehicle by remember { mutableStateOf<VehicleRecord?>(null) }
+    var showUpgradeDialog by remember { mutableStateOf(false) }
+    var releaseDialog by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+
+    MaterialTheme(colorScheme = darkColorScheme(primary = AccentBlue, background = DarkBg, surface = CardBg)) {
+        Scaffold(
+            containerColor = DarkBg,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text("MotorRepairs", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Color.White)
+                            Text("UK MOT, Tax, Repairs & SOS", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = {
+                            if (checkingUpdate) return@IconButton
+                            checkingUpdate = true
+                            scope.launch {
+                                val res = updater.checkLatestRelease()
+                                checkingUpdate = false
+                                res.onSuccess { releaseDialog = it }
+                                    .onFailure { Toast.makeText(context, "Update: ${it.message}", Toast.LENGTH_SHORT).show() }
+                            }
+                        }) { Icon(Icons.Default.SystemUpdate, "Updates", tint = AccentBlue) }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBg)
+                )
+            },
+            bottomBar = {
+                NavigationBar(containerColor = CardBg) {
+                    NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.DirectionsCar, null) }, label = { Text("Garage") })
+                    NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Calculate, null) }, label = { Text("Repairs") })
+                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Warning, null) }, label = { Text("SOS") })
+                }
+            }
+        ) { pad ->
+            Column(Modifier.fillMaxSize().padding(pad)) {
+                if (!trialStatus.isPro) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(12.dp, 6.dp).clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF1E293B)).clickable { showUpgradeDialog = true }.padding(12.dp, 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(if (trialStatus.isTrialActive) "7-Day Trial: ${trialStatus.daysRemaining}d left" else "Trial Ended", color = Color.White, fontSize = 12.sp)
+                        Text("£3.00 Pro →", color = UkPlateYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                when (selectedTab) {
+                    0 -> GarageScreen(vehicles, repository, { reg -> vehicles = garageStore.upsertVehicle(repository.lookupUkVrm(reg)) }, { editingVehicle = it }, { vehicles = garageStore.deleteVehicle(it) })
+                    1 -> RepairEstimatorScreen(repository, vehicles)
+                    2 -> RoadsideSosScreen(repository, vehicles)
+                }
+            }
+        }
+        editingVehicle?.let { v -> EditVehicleDialog(v, { editingVehicle = null }) { vehicles = garageStore.upsertVehicle(it); editingVehicle = null } }
+        if (showUpgradeDialog) {
+            AlertDialog(
+                onDismissRequest = { showUpgradeDialog = false }, containerColor = CardBg,
+                title = { Text("MotorRepairs Pro (£3.00 Once)") },
+                text = { Text("Unlimited UK vehicles, offline repair estimator & Roadside SOS. Zero ads.") },
+                confirmButton = { Button(onClick = { trialManager.unlockPro(); trialStatus = trialManager.getStatus(); showUpgradeDialog = false }) { Text("Unlock £3.00") } },
+                dismissButton = { TextButton(onClick = { showUpgradeDialog = false }) { Text("Later") } }
+            )
+        }
+        releaseDialog?.let { info ->
+            AlertDialog(
+                onDismissRequest = { releaseDialog = null }, containerColor = CardBg,
+                title = { Text("Update ${info.tagName}") }, text = { Text(info.notes) },
+                confirmButton = { Button(onClick = { val u = info.apkUrl; releaseDialog = null; if (u != null) scope.launch { updater.downloadAndInstallApk(u) } else context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.htmlUrl))) }) { Text("Install") } },
+                dismissButton = { TextButton(onClick = { releaseDialog = null }) { Text("Close") } }
+            )
+        }
+    }
+}
+
+@Composable
+private fun GarageScreen(vehicles: List<VehicleRecord>, repo: MotRepository, onLookup: (String) -> Unit, onEdit: (VehicleRecord) -> Unit, onDelete: (String) -> Unit) {
+    var reg by remember { mutableStateOf("") }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("UK Number Plate Lookup", fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Try AB19 XYZ, LD21 MOT, W11 SOS or any UK reg", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(value = reg, onValueChange = { reg = it.uppercase() }, singleLine = true, placeholder = { Text("AB19 XYZ") }, modifier = Modifier.weight(1f),
+                            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = UkPlateYellow, unfocusedContainerColor = UkPlateYellow, focusedTextColor = UkPlateText, unfocusedTextColor = UkPlateText))
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = { if (reg.isNotBlank()) { onLookup(reg); reg = "" } }, modifier = Modifier.height(56.dp)) { Text("Check") }
+                    }
+                }
+            }
+        }
+        items(vehicles, key = { it.id }) { car ->
+            Card(colors = CardDefaults.cardColors(containerColor = CardBg), modifier = Modifier.fillMaxWidth().border(1.dp, CardBorder, RoundedCornerShape(12.dp))) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(car.vrm, Modifier.clip(RoundedCornerShape(6.dp)).background(UkPlateYellow).padding(10.dp, 4.dp), color = UkPlateText, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                        Row {
+                            IconButton(onClick = { onEdit(car) }) { Icon(Icons.Default.Edit, "Edit", tint = AccentBlue) }
+                            IconButton(onClick = { onDelete(car.id) }) { Icon(Icons.Default.Delete, "Delete", tint = StatusRed) }
+                        }
+                    }
+                    Text(car.makeModel, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                    Text("${car.year} • ${car.fuelType} • ${car.colour} • ${"%,d".format(car.mileage)} mi", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ExpiryPill("MOT", car.motExpiry, Modifier.weight(1f))
+                        ExpiryPill("Tax", car.taxDueDate, Modifier.weight(1f))
+                        ExpiryPill("Insurance", car.insuranceRenewal, Modifier.weight(1f))
+                    }
+                    car.lastAdvisories.forEach { adv ->
+                        val (_, est) = repo.decodeAdvisory(adv)
+                        Spacer(Modifier.height(6.dp))
+                        Text("• $adv" + (est?.let { " (£${it.indyLowGbp}–£${it.indyHighGbp})" } ?: ""), fontSize = 12.sp, color = StatusAmber)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpiryPill(label: String, iso: String, modifier: Modifier) {
+    val d = GarageStore.daysUntil(iso)
+    val c = when { d == null -> Color.Gray; d < 0 -> StatusRed; d <= 30 -> StatusAmber; else -> StatusGreen }
+    val txt = when { d == null -> "Set"; d < 0 -> "EXP ${-d}d"; else -> "${d}d left" }
+    Column(modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF0F172A)).border(1.dp, c.copy(alpha = 0.5f), RoundedCornerShape(8.dp)).padding(8.dp)) {
+        Text(label, fontSize = 11.sp, color = Color(0xFF94A3B8))
+        Text(txt, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(GarageStore.formatUkDate(iso), fontSize = 10.sp, color = Color(0xFFCBD5E1), maxLines = 1)
+    }
+}
+
+@Composable
+private fun EditVehicleDialog(v: VehicleRecord, onDismiss: () -> Unit, onSave: (VehicleRecord) -> Unit) {
+    var model by remember { mutableStateOf(v.makeModel) }
+    var mot by remember { mutableStateOf(v.motExpiry) }
+    var tax by remember { mutableStateOf(v.taxDueDate) }
+    var ins by remember { mutableStateOf(v.insuranceRenewal) }
+    AlertDialog(onDismissRequest = onDismiss, containerColor = CardBg, title = { Text("Edit ${v.vrm}") },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(model, { model = it }, label = { Text("Make/Model") }, singleLine = true)
+            OutlinedTextField(mot, { mot = it }, label = { Text("MOT (YYYY-MM-DD)") }, singleLine = true)
+            OutlinedTextField(tax, { tax = it }, label = { Text("Tax (YYYY-MM-DD)") }, singleLine = true)
+            OutlinedTextField(ins, { ins = it }, label = { Text("Insurance (YYYY-MM-DD)") }, singleLine = true)
+        } },
+        confirmButton = { Button(onClick = { onSave(v.copy(makeModel = model, motExpiry = mot, taxDueDate = tax, insuranceRenewal = ins)) }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun RepairEstimatorScreen(repo: MotRepository, vehicles: List<VehicleRecord>) {
+    var query by remember { mutableStateOf("") }
+    var adv by remember { mutableStateOf("") }
+    val repairs = remember { repo.getRepairEstimates() }.filter { query.isBlank() || it.title.contains(query, true) || it.category.contains(query, true) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("MOT Advisory Decoder", fontWeight = FontWeight.Bold, color = AccentBlue)
+                    OutlinedTextField(adv, { adv = it }, placeholder = { Text("Paste MOT advisory...") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    if (adv.isNotBlank()) {
+                        val (verdict, est) = repo.decodeAdvisory(adv)
+                        Text(verdict, color = StatusAmber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        est?.let { Text("${it.title}: £${it.indyLowGbp}–£${it.indyHighGbp} Indy / £${it.dealerLowGbp}–£${it.dealerHighGbp} Dealer", color = Color.White, fontSize = 12.sp) }
+                    }
+                }
+            }
+        }
+        item { OutlinedTextField(query, { query = it }, placeholder = { Text("Search repairs (brakes, clutch, cambelt)...") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+        items(repairs, key = { it.id }) { r ->
+            Card(colors = CardDefaults.cardColors(containerColor = CardBg), modifier = Modifier.fillMaxWidth().border(1.dp, CardBorder, RoundedCornerShape(12.dp))) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("${r.category.uppercase()} • ${r.labourHours}", fontSize = 11.sp, color = AccentBlue, fontWeight = FontWeight.Bold)
+                    Text(r.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
+                    Text("Indy Garage: £${r.indyLowGbp}–£${r.indyHighGbp}   |   Main Dealer: £${r.dealerLowGbp}–£${r.dealerHighGbp}", color = StatusGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(r.notes, fontSize = 12.sp, color = Color(0xFFCBD5E1))
+                }
+            }
+        }
+    }
+}
+
+@SuppressLint("MissingPermission")
+@Composable
+private fun RoadsideSosScreen(repo: MotRepository, vehicles: List<VehicleRecord>) {
+    val ctx = LocalContext.current
+    var loc by remember { mutableStateOf("Tap 'Get GPS' to read coordinates") }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { p ->
+        val ok = p[Manifest.permission.ACCESS_FINE_LOCATION] == true || p[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        loc = if (ok) readGps(ctx) else "Location permission denied"
+    }
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) loc = readGps(ctx)
+    }
+    val car = vehicles.firstOrNull()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = CardBg), modifier = Modifier.fillMaxWidth().border(1.dp, StatusRed, RoundedCornerShape(12.dp))) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("Roadside Recovery Card", fontWeight = FontWeight.Bold, color = StatusRed, fontSize = 16.sp)
+                    Text(loc, fontFamily = FontFamily.Monospace, color = Color.White, fontSize = 13.sp)
+                    car?.let { Text("Reg: ${it.vrm} (${it.makeModel})", color = Color(0xFFCBD5E1), fontSize = 12.sp) }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }) { Text("Get GPS") }
+                        OutlinedButton(onClick = {
+                            val cb = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cb.setPrimaryClip(ClipData.newPlainText("SOS", "$loc | ${car?.vrm ?: ""}"))
+                            Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show()
+                        }) { Text("Copy") }
+                    }
+                }
+            }
+        }
+        items(repo.getBreakdownContacts()) { c ->
+            Card(colors = CardDefaults.cardColors(containerColor = CardBg), modifier = Modifier.fillMaxWidth().clickable {
+                ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${c.phone}")))
+            }) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(c.name, fontWeight = FontWeight.Bold, color = if (c.isEmergency) StatusRed else Color.White)
+                        Text(c.subtitle, fontSize = 12.sp, color = Color(0xFF94A3B8))
+                    }
+                    Text(c.phone, color = AccentBlue, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@SuppressLint("MissingPermission")
+private fun readGps(ctx: Context): String = runCatching {
+    val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val best = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.minByOrNull { it.accuracy }
+    if (best != null) "Lat: %.5f, Lon: %.5f (±%.0fm)".format(best.latitude, best.longitude, best.accuracy) else "Acquiring GPS fix..."
+}.getOrDefault("GPS unavailable")
