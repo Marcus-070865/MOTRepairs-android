@@ -1,11 +1,18 @@
-# MotorRepairs (`v1.0`)
+# 🚗 MotorRepairs — UK MOT, Tax & Insurance Tracker, Repair Cost Estimator & Roadside SOS
 
-Fast, ad-free UK Petrol/Diesel forecourt finder, EV public charger locator, and live UK Home EV tariff tracker built with Kotlin & Jetpack Compose.
+Fast, ad-free UK motoring companion built with **Kotlin & Jetpack Compose** for **Android Mobile & Android TV** — part of the **Beacon Suite** by **ScreenPulse**.
 
-## What's New in `v1.0`
-* **Live UK Home EV Tariffs (`🏠 Home EV`):** Streams real-time half-hourly import rates from Octopus Energy's public REST API mapped automatically to your UK postcode's DNO region (e.g., `NN1` → East Midlands), alongside sorted smart EV tariffs from **E.ON Next Drive (`6.7p/kWh`)**, **Intelligent Octopus Go (`7.0p/kWh`)**, **OVO Charge Anytime (`7.0p/kWh`)**, **British Gas (`7.9p/kWh`)**, **EDF GoElectric (`8.0p/kWh`)**, and **Ofgem Price Cap (`24.5p/kWh`)**.
-* **Stacked Petrol & Diesel Breakdown:** Displays **Petrol (E10)** and **Diesel (B7)** on clean separate lines inside every forecourt card.
-* **50L Tank Savings & Red Extra-Cost Alerts:** Highlights cheaper stations in gold and above-average stations in bright red (`💸 Costs ~£X.XX MORE on a 50L tank vs local avg`).
-* **Single-Line Postcode Search (`NN1, MK1`):** Clears the hint text immediately on focus.
-* **Public EV Chargers (23 UK Networks):** Rapid (`≥50kW`) and `<30kW` destination chargers with Allstar & bp pulse filters and live bay availability.
-* **7-Day Free Trial + £3.00 One-Time Pro Unlock:** Zero ads and built-in 1-tap GitHub Releases auto-updater.
+## ✨ Key Features
+- **🚗 My Garage Expiry Tracker:** Save UK vehicles with **MOT Expiry**, **Road Tax Due**, and **Car Insurance Renewal** countdowns plus automatic 30-day on-device reminders.
+- **🔍 UK Registration Lookup:** Instant plate lookup with MOT & Tax status badges, advisory/failure history, and direct **GOV.UK MOT** & **GOV.UK Tax** checks.
+- **🔧 UK Repair Cost Estimator:** Realistic UK garage (parts + labour) vs. DIY parts pricing for common MOT failures (brakes, coil springs, drop links, tyres, DPF, lights & steering).
+- **🏢 Local DVSA MOT Centres & Garages:** Search nearby garages by UK postcode (defaults to `NN1` / Northamptonshire) with 1-tap **Maps / Waze** directions and **Call** buttons.
+- **🆘 Roadside SOS & UK Accident Toolkit:**
+  - 1-tap emergency & breakdown recovery calling (**999, AA, RAC, Green Flag, Start Rescue, AutoAid, Britannia Rescue, National Highways**).
+  - 1-tap **WhatsApp / SMS breakdown location pin & registration sharing**.
+  - **24/7 UK Car Insurance Claims** directory (Admiral, Aviva, Direct Line, Hastings, Churchill, LV=, AXA, Saga, AA, RAC & MIB).
+  - Step-by-step **UK Accident Checklist** with 1-tap saving to `Documents/MotorRepairs_Accidents/`.
+- **🔄 Built-In Auto-Updater & Pro Unlock:** Top-bar manual update checker + 7-day free trial and optional **£3.00 one-time Pro Unlock** via [`@screenpulse`](https://stripe.com).
+
+## 📥 Download
+Grab the latest signed APK from [**Releases**](https://github.com) or visit the [**Beacon Suite Showcase**](https://github.io).
