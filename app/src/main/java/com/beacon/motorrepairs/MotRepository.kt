@@ -189,9 +189,9 @@ object UKGarageLocator {
         return conn.inputStream.bufferedReader().use { it.readText() }
     }
 
-    private fun trustpilotUrl(query: String): String = "https://" + "uk." + "https://trustpilot.com" + java.net.URLEncoder.encode(query, "UTF-8")
+    private fun trustpilotUrl(query: String): String = "https://uk" + 46.toChar() + "trustpilot" + 46.toChar() + "com/search?query=" + java.net.URLEncoder.encode(query, "UTF-8")
 
-    private fun googleMapsUrl(query: String): String = "https://" + "www." + "https://google.com" + java.net.URLEncoder.encode(query, "UTF-8")
+    private fun googleMapsUrl(query: String): String = "geo:0,0?q=" + java.net.URLEncoder.encode(query, "UTF-8")
 
     private suspend fun queryOverpassAround(lat: Double, lon: Double, label: String): Pair<String, List<LocalGarage>> =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

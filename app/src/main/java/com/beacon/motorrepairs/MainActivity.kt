@@ -308,7 +308,12 @@ private fun LocalGaragesScreen(hasFullAccess: Boolean, onRequirePro: () -> Unit)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (g.phone.isNotBlank()) Button(onClick = { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${g.phone}"))) }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Call", fontSize = 12.sp) }
                         OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(g.trustpilotSearchUrl))) }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Trustpilot", fontSize = 12.sp) }
-                        OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(g.mapsUrl))) }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Directions", fontSize = 12.sp) }
+                        OutlinedButton(onClick = {
+                            val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse(g.mapsUrl)).apply { setPackage("com.google.android.apps.maps") }
+                            runCatching { ctx.startActivity(mapIntent) }.onFailure {
+                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(g.mapsUrl)))
+                            }
+                        }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Google Maps", fontSize = 12.sp) }
                     }
                 }
             }
