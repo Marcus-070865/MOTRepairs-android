@@ -106,14 +106,15 @@ fun MotorRepairsApp() {
             }
         ) { pad ->
             Column(Modifier.fillMaxSize().padding(pad)) {
-                bannerRelease?.let { rel ->
+                val curVerTag = remember { "v" + runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.3" }.getOrDefault("1.3") }
+                bannerRelease?.takeIf { it.tagName != curVerTag }?.let { rel ->
                     Row(
                         Modifier.fillMaxWidth().padding(12.dp, 6.dp).clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF065F46)).clickable { releaseDialog = rel }.padding(12.dp, 9.dp),
+                            .background(Color(0xFF991B1B)).clickable { releaseDialog = rel }.padding(12.dp, 9.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("✨ Update Available (${rel.tagName}) — Tap to Install", color = Color(0xFFA7F3D0), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("🔴 Update Available (${rel.tagName}) — Tap to Install", color = Color(0xFFFEE2E2), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (!trialStatus.isPro) {
