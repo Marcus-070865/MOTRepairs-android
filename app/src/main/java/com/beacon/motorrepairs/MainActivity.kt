@@ -258,7 +258,7 @@ private fun RepairEstimatorScreen(repo: MotRepository, vehicles: List<VehicleRec
             }
         }
     }
-}
+
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -425,7 +425,7 @@ private fun RoadsideSosScreen(repo: MotRepository, vehicles: List<VehicleRecord>
                         Text(c.phone, color = if (dialUnlocked) AccentBlue else Color(0xFF64748B), fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(6.dp))
                         Icon(if (dialUnlocked) Icons.Default.Call else Icons.Default.Lock, null, tint = if (dialUnlocked) StatusGreen else Color(0xFF64748B), modifier = Modifier.size(16.dp))
-                    }
+                    
     item {
         val evPrefs = remember { ctx.getSharedPreferences("motpulse_evidence", Context.MODE_PRIVATE) }
         var evGps by remember { mutableStateOf(evPrefs.getString("gps", "") ?: "") }
