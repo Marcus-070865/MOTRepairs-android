@@ -83,16 +83,7 @@ fun MotorRepairsApp() {
                                 Text("v$appVer", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentBlue,
                                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF064E3B)).padding(6.dp, 2.dp))
                             }; Text("UK MOT, Tax, Repairs & SOS", fontSize = 11.sp, color = Color(0xFF94A3B8)) } },
-                    actions = {
-                        IconButton(onClick = {
-                            if (checkingUpdate) return@IconButton
-                            checkingUpdate = true
-                            scope.launch {
-                                val res = updater.checkLatestRelease(); checkingUpdate = false
-                                res.onSuccess { releaseDialog = it }.onFailure { Toast.makeText(context, "Update: ${it.message}", Toast.LENGTH_SHORT).show() }
-                            }
-                        }) { Icon(Icons.Default.SystemUpdate, "Updates", tint = AccentBlue) }
-                    },
+
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBg)
                 )
             },
@@ -106,7 +97,7 @@ fun MotorRepairsApp() {
             }
         ) { pad ->
             Column(Modifier.fillMaxSize().padding(pad)) {
-                val curVerTag = remember { "v" + runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.3" }.getOrDefault("1.3") }
+                val curVerTag = remember { "v" + runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.4" }.getOrDefault("1.4") }
                 bannerRelease?.takeIf { it.tagName != curVerTag }?.let { rel ->
                     Row(
                         Modifier.fillMaxWidth().padding(12.dp, 6.dp).clip(RoundedCornerShape(10.dp))
