@@ -53,6 +53,7 @@ private val StatusRed = Color(0xFFEF4444)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ExpiryReminderWorker.scheduleDaily(this)
         setContent { MotorRepairsApp() }
     }
 }
@@ -173,7 +174,8 @@ private fun GarageScreen(vehicles: List<VehicleRecord>, repo: MotRepository, onL
                 }
             }
         }
-        items(vehicles, key = { it.id }) { car ->
+        item { val ctx = LocalContext.current; val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) { ExpiryReminderWorker.scheduleDaily(ctx); ExpiryReminderWorker.runExpiryCheck(ctx, true); Toast.makeText(ctx, "Reminders enabled!", Toast.LENGTH_SHORT).show() } }; LaunchedEffect(Unit) { if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else ExpiryReminderWorker.runExpiryCheck(ctx, false) }; Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("Saved Vehicles (${vehicles.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF94A3B8)); TextButton(onClick = { if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else { ExpiryReminderWorker.runExpiryCheck(ctx, true); Toast.makeText(ctx, "Sent test reminder", Toast.LENGTH_SHORT).show() } }) { Text("🔔 Auto-Alerts (30/14/7/1d) • Test", fontSize = 11.sp, color = AccentBlue, fontWeight = FontWeight.SemiBold) } } }
+    items(vehicles, key = { it.id }) { car ->
             Card(colors = CardDefaults.cardColors(containerColor = CardBg), modifier = Modifier.fillMaxWidth().border(1.dp, CardBorder, RoundedCornerShape(12.dp))) {
                 Column(Modifier.padding(14.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

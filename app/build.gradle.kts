@@ -11,8 +11,8 @@ android {
         applicationId = "com.beacon.motorrepairs"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "1.9"
         buildConfigField("String", "OCM_API_KEY", "\"${System.getenv("OCM_API_KEY") ?: ""}\"")
     }
 
@@ -70,4 +70,5 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("com.google.code.gson:gson:2.11.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }
