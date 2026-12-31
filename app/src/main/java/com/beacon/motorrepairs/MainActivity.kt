@@ -426,6 +426,7 @@ private fun RoadsideSosScreen(repo: MotRepository, vehicles: List<VehicleRecord>
                         Spacer(Modifier.width(6.dp))
                         Icon(if (dialUnlocked) Icons.Default.Call else Icons.Default.Lock, null, tint = if (dialUnlocked) StatusGreen else Color(0xFF64748B), modifier = Modifier.size(16.dp))
                     }
+        if (c.name.contains("National Highways", ignoreCase = true)) { Spacer(Modifier.height(10.dp)); AccidentEvidenceCard(loc) { readGps(ctx) } }
                 }
             }
         }
