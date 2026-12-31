@@ -77,7 +77,12 @@ fun MotorRepairsApp() {
             containerColor = DarkBg,
             topBar = {
                 TopAppBar(
-                    title = { Column { Text("MotorRepairs", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Color.White); Text("UK MOT, Tax, Repairs & SOS", fontSize = 11.sp, color = Color(0xFF94A3B8)) } },
+                    title = { Column { val appVer = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.2" }.getOrDefault("1.2") }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("MotorRepairs", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Color.White)
+                                Text("v$appVer", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentBlue,
+                                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF064E3B)).padding(6.dp, 2.dp))
+                            }; Text("UK MOT, Tax, Repairs & SOS", fontSize = 11.sp, color = Color(0xFF94A3B8)) } },
                     actions = {
                         IconButton(onClick = {
                             if (checkingUpdate) return@IconButton
@@ -329,7 +334,13 @@ private fun LocalGaragesScreen(hasFullAccess: Boolean, onRequirePro: () -> Unit)
                                 ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)))
                             }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Find Phone", fontSize = 12.sp) }
                         }
-                        OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(g.trustpilotSearchUrl))) }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Reviews", fontSize = 12.sp) }
+                        OutlinedButton(onClick = {
+                            val geoUri = Uri.parse("geo:0,0?q=" + Uri.encode("${g.name} ${g.address}"))
+                            val mapIntent = Intent(Intent.ACTION_VIEW, geoUri).apply { setPackage("com.google.android.apps.maps") }
+                            runCatching { ctx.startActivity(mapIntent) }.onFailure {
+                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(g.trustpilotSearchUrl)))
+                            }
+                        }, contentPadding = PaddingValues(12.dp, 6.dp)) { Text("Reviews", fontSize = 12.sp) }
                         OutlinedButton(onClick = {
                             val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse(g.mapsUrl)).apply { setPackage("com.google.android.apps.maps") }
                             runCatching { ctx.startActivity(mapIntent) }.onFailure {
