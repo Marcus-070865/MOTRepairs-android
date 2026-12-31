@@ -36,7 +36,7 @@ Try every Pro feature free for **7 days**—no account or credit card required. 
 ## 📋 Release History (`v1.0 → v1.9`)
 
 - **v1.9 (Latest)** — **Automatic Daily Expiry Reminders:** Background `WorkManager` check alerting at `30, 14, 7, 3, 1, and 0` days before MOT, Tax, or Insurance expiry, plus 1-tap `🔔 Auto-Alerts • Test` button.
-- **v1.8** — **MOTBeacon Rebrand & Beacon Suite Launch:** Rebranded across the app, releases, and landing page (`Downloader Code: 5269757`).
+- **v1.9** — **MOTBeacon Rebrand & Beacon Suite Launch:** Rebranded across the app, releases, and landing page (`Downloader Code: 5269757`).
 - **v1.7** — **Full-Width Accident Evidence Folder:** Stacked cleanly beneath National Highways on the SOS tab for instant roadside access.
 - **v1.4 – v1.6** — **Insurance Policy Number & Roadside Evidence:** Added Insurance Policy Number storage, tap-outside keyboard dismissal, and SOS Accident Evidence Folder (Camera, GPS stamp, witness details & shareable report).
 - **v1.2 – v1.3** — **Google Maps Reviews & Live Version Pill:** Added direct Google Maps place reviews, live version badge, and red `Update Available` banner.
