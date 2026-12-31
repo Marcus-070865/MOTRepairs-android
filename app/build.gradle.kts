@@ -11,8 +11,8 @@ android {
         applicationId = "com.beacon.motorrepairs"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
         buildConfigField("String", "OCM_API_KEY", "\"${System.getenv("OCM_API_KEY") ?: ""}\"")
     }
 

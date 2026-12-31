@@ -33,6 +33,6 @@ jobs:
       - name: Publish Release APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.5
-          name: MOTPulse v1.5
+          tag_name: v1.6
+          name: MOTPulse v1.6
           files: app/build/outputs/apk/release/*.apk
