@@ -1,4 +1,4 @@
-# 🚗 MOTBeacon v1.8 — UK MOT, Tax, Insurance Tracker & Roadside SOS
+# 🚗 MOTBeacon v1.9 — UK MOT, Tax, Insurance Tracker & Roadside SOS
 
 ![Latest Release](https://shields.io)
 ![Downloads](https://shields.io)
