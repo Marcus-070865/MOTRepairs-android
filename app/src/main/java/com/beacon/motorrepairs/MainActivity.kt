@@ -66,6 +66,10 @@ fun MotorRepairsApp() {
     var editingVehicle by remember { mutableStateOf<VehicleRecord?>(null) }
     var showUpgradeDialog by remember { mutableStateOf(false) }
     var releaseDialog by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var bannerRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
+    LaunchedEffect(Unit) {
+        updater.checkLatestRelease().onSuccess { bannerRelease = it }
+    }
     var checkingUpdate by remember { mutableStateOf(false) }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = AccentBlue, background = DarkBg, surface = CardBg)) {
@@ -97,6 +101,16 @@ fun MotorRepairsApp() {
             }
         ) { pad ->
             Column(Modifier.fillMaxSize().padding(pad)) {
+                bannerRelease?.let { rel ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(12.dp, 6.dp).clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF065F46)).clickable { releaseDialog = rel }.padding(12.dp, 9.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("✨ Update Available (${rel.tagName}) — Tap to Install", color = Color(0xFFA7F3D0), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 if (!trialStatus.isPro) {
                     Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF131B2E)).clickable { showUpgradeDialog = true }.padding(12.dp, 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(if (trialStatus.isTrialActive) "7-Day Trial: ${trialStatus.daysRemaining}d left" else "Trial Ended", color = Color.White, fontSize = 12.sp)
