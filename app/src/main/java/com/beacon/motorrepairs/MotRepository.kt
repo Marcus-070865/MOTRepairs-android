@@ -184,7 +184,7 @@ object UKGarageLocator {
         val conn = (java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection).apply {
             connectTimeout = 10000
             readTimeout = 12000
-            setRequestProperty("User-Agent", "MOTPulse-Android/1.0")
+            setRequestProperty("User-Agent", "MOTBeacon-Android/1.0")
         }
         return conn.inputStream.bufferedReader().use { it.readText() }
     }

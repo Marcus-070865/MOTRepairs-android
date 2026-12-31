@@ -85,7 +85,7 @@ fun MotorRepairsApp() {
                 TopAppBar(
                     title = { Column { val appVer = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.2" }.getOrDefault("1.2") }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("MOTPulse", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Color.White)
+                                Text("MOTBeacon", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Color.White)
                                 Text("v$appVer", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentBlue,
                                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF064E3B)).padding(6.dp, 2.dp))
                             }; Text("UK MOT, Tax, Repairs & SOS", fontSize = 11.sp, color = Color(0xFF94A3B8)) } },
@@ -134,7 +134,7 @@ fun MotorRepairsApp() {
         }
         editingVehicle?.let { v -> EditVehicleDialog(v, { editingVehicle = null }) { vehicles = garageStore.upsertVehicle(it); editingVehicle = null } }
         if (showUpgradeDialog) {
-            AlertDialog(onDismissRequest = { showUpgradeDialog = false }, containerColor = CardBg, title = { Text("MOTPulse Pro (£3.00 Once)") },
+            AlertDialog(onDismissRequest = { showUpgradeDialog = false }, containerColor = CardBg, title = { Text("MOTBeacon Pro (£3.00 Once)") },
                 text = { Text("Unlimited UK vehicles, MOT Advisory Decoder, UK postcode garage search & Roadside SOS. Zero ads.") },
                 confirmButton = { Button(onClick = { trialManager.unlockPro(); trialStatus = trialManager.getStatus(); showUpgradeDialog = false }) { Text("Unlock £3.00") } },
                 dismissButton = { TextButton(onClick = { showUpgradeDialog = false }) { Text("Later") } })

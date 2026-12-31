@@ -28,13 +28,13 @@ class AppUpdater(private val context: Context) {
                 connectTimeout = 10000
                 readTimeout = 10000
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "MOTPulse-Android")
+                setRequestProperty("User-Agent", "MOTBeacon-Android")
             }
             val code = conn.responseCode
             if (code !in 200..299) error("GitHub HTTP $code")
             val json = JsonParser.parseString(conn.inputStream.bufferedReader().use { it.readText() }).asJsonObject
             val tag = json.get("tag_name")?.asString ?: "v1.0"
-            val body = json.get("body")?.asString?.takeIf { it.isNotBlank() } ?: "Latest MOTPulse release from GitHub."
+            val body = json.get("body")?.asString?.takeIf { it.isNotBlank() } ?: "Latest MOTBeacon release from GitHub."
             val htmlUrl = json.get("html_url")?.asString ?: "https://github.com/$repoOwner/$repoName/releases"
             var apkUrl: String? = null
             json.getAsJsonArray("assets")?.forEach { el ->
@@ -50,12 +50,12 @@ class AppUpdater(private val context: Context) {
 
     suspend fun downloadAndInstallApk(apkUrl: String) {
         withContext(Dispatchers.Main) {
-            Toast.makeText(context, "Downloading MOTPulse APK...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Downloading MOTBeacon APK...", Toast.LENGTH_SHORT).show()
         }
-        val destFile = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "MOTPulse-latest.apk")
+        val destFile = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "MOTBeacon-latest.apk")
         if (destFile.exists()) destFile.delete()
         val req = DownloadManager.Request(Uri.parse(apkUrl)).apply {
-            setTitle("MOTPulse Update")
+            setTitle("MOTBeacon Update")
             setDescription("Downloading latest release APK")
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             setDestinationUri(Uri.fromFile(destFile))
