@@ -451,13 +451,7 @@ private fun RoadsideSosScreen(repo: MotRepository, vehicles: List<VehicleRecord>
                 OutlinedTextField(wTel, { wTel = it; evPrefs.edit().putString("w_tel", it).apply() }, label = { Text("Witness Telephone") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(otherIns, { otherIns = it; evPrefs.edit().putString("other_ins", it).apply() }, label = { Text("Other Driver Insurance / Policy No.") }, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(onClick = { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "MOTPulse Accident Evidence
-GPS: ${evGps.ifBlank { loc }}
-Photos: ${photos.joinToString()}
-Witness: $wName
-Address: $wAddr
-Tel: $wTel
-Other Insurance: $otherIns") }, "Share Evidence")) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = StatusGreen, contentColor = Color.Black)) { Text("Share Evidence", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                    Button(onClick = { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "MOTPulse Accident Evidence\nGPS: ${evGps.ifBlank { loc }}\nPhotos: ${photos.joinToString()}\nWitness: $wName\nAddress: $wAddr\nTel: $wTel\nOther Insurance: $otherIns") }, "Share Evidence")) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = StatusGreen, contentColor = Color.Black)) { Text("Share Evidence", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                     if (photos.isNotEmpty()) OutlinedButton(onClick = { val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", File(evDir, photos.first())); ctx.startActivity(Intent(Intent.ACTION_VIEW).apply { setDataAndType(uri, "image/*"); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }) }) { Text("View Photo", fontSize = 12.sp) }
                 }
             }
