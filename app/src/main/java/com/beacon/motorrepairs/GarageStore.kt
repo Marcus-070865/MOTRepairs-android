@@ -22,7 +22,8 @@ data class VehicleRecord(
     val motStatus: String = "Valid",
     val lastAdvisories: List<String> = emptyList(),
     val breakdownProvider: String = "",
-    val breakdownPolicyNumber: String = ""
+    val breakdownPolicyNumber: String = "",
+    val insurancePolicyNumber: String = ""
 )
 
 class GarageStore(context: Context) {

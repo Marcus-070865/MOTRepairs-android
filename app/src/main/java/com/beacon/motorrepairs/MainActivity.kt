@@ -24,6 +24,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -79,7 +85,7 @@ fun MotorRepairsApp() {
                 TopAppBar(
                     title = { Column { val appVer = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.2" }.getOrDefault("1.2") }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("MotorRepairs", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Color.White)
+                                Text("MOTPulse", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Color.White)
                                 Text("v$appVer", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentBlue,
                                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF064E3B)).padding(6.dp, 2.dp))
                             }; Text("UK MOT, Tax, Repairs & SOS", fontSize = 11.sp, color = Color(0xFF94A3B8)) } },
@@ -96,7 +102,8 @@ fun MotorRepairsApp() {
                 }
             }
         ) { pad ->
-            Column(Modifier.fillMaxSize().padding(pad)) {
+            val rootFocus = LocalFocusManager.current
+            Column(Modifier.fillMaxSize().padding(pad).pointerInput(Unit) { detectTapGestures(onTap = { rootFocus.clearFocus() }) }) {
                 val curVerTag = remember { "v" + runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.4" }.getOrDefault("1.4") }
                 bannerRelease?.takeIf { it.tagName != curVerTag }?.let { rel ->
                     Row(
@@ -127,7 +134,7 @@ fun MotorRepairsApp() {
         }
         editingVehicle?.let { v -> EditVehicleDialog(v, { editingVehicle = null }) { vehicles = garageStore.upsertVehicle(it); editingVehicle = null } }
         if (showUpgradeDialog) {
-            AlertDialog(onDismissRequest = { showUpgradeDialog = false }, containerColor = CardBg, title = { Text("MotorRepairs Pro (£3.00 Once)") },
+            AlertDialog(onDismissRequest = { showUpgradeDialog = false }, containerColor = CardBg, title = { Text("MOTPulse Pro (£3.00 Once)") },
                 text = { Text("Unlimited UK vehicles, MOT Advisory Decoder, UK postcode garage search & Roadside SOS. Zero ads.") },
                 confirmButton = { Button(onClick = { trialManager.unlockPro(); trialStatus = trialManager.getStatus(); showUpgradeDialog = false }) { Text("Unlock £3.00") } },
                 dismissButton = { TextButton(onClick = { showUpgradeDialog = false }) { Text("Later") } })
@@ -178,6 +185,10 @@ private fun GarageScreen(vehicles: List<VehicleRecord>, repo: MotRepository, onL
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ExpiryPill("MOT", car.motExpiry, Modifier.weight(1f)); ExpiryPill("Tax", car.taxDueDate, Modifier.weight(1f)); ExpiryPill("Insurance", car.insuranceRenewal, Modifier.weight(1f))
+                        }
+                        if (car.insurancePolicyNumber.isNotBlank()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text("🛡️ Insurance Policy: ${car.insurancePolicyNumber}", fontSize = 11.sp, color = AccentBlue, fontWeight = FontWeight.SemiBold)
                     }
                     car.lastAdvisories.forEach { adv ->
                         val (_, est) = repo.decodeAdvisory(adv); Spacer(Modifier.height(6.dp))
@@ -201,10 +212,10 @@ private fun ExpiryPill(label: String, iso: String, modifier: Modifier) {
 
 @Composable
 private fun EditVehicleDialog(v: VehicleRecord, onDismiss: () -> Unit, onSave: (VehicleRecord) -> Unit) {
-    var model by remember { mutableStateOf(v.makeModel) }; var mot by remember { mutableStateOf(v.motExpiry) }; var tax by remember { mutableStateOf(v.taxDueDate) }; var ins by remember { mutableStateOf(v.insuranceRenewal) }
+    var model by remember { mutableStateOf(v.makeModel) }; var mot by remember { mutableStateOf(v.motExpiry) }; var tax by remember { mutableStateOf(v.taxDueDate) }; var ins by remember { mutableStateOf(v.insuranceRenewal) }; var insPol by remember { mutableStateOf(v.insurancePolicyNumber) }
     AlertDialog(onDismissRequest = onDismiss, containerColor = CardBg, title = { Text("Edit ${v.vrm}") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { OutlinedTextField(model, { model = it }, label = { Text("Make/Model") }, singleLine = true); OutlinedTextField(mot, { mot = it }, label = { Text("MOT (YYYY-MM-DD)") }, singleLine = true); OutlinedTextField(tax, { tax = it }, label = { Text("Tax (YYYY-MM-DD)") }, singleLine = true); OutlinedTextField(ins, { ins = it }, label = { Text("Insurance (YYYY-MM-DD)") }, singleLine = true) } },
-        confirmButton = { Button(onClick = { onSave(v.copy(makeModel = model, motExpiry = mot, taxDueDate = tax, insuranceRenewal = ins)) }) { Text("Save") } },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { OutlinedTextField(model, { model = it }, label = { Text("Make/Model") }, singleLine = true); OutlinedTextField(mot, { mot = it }, label = { Text("MOT (YYYY-MM-DD)") }, singleLine = true); OutlinedTextField(tax, { tax = it }, label = { Text("Tax (YYYY-MM-DD)") }, singleLine = true); OutlinedTextField(ins, { ins = it }, label = { Text("Insurance Expiry (YYYY-MM-DD)") }, singleLine = true); OutlinedTextField(insPol, { insPol = it }, label = { Text("Insurance Policy Number") }, singleLine = true) } },
+        confirmButton = { Button(onClick = { onSave(v.copy(makeModel = model, motExpiry = mot, taxDueDate = tax, insuranceRenewal = ins, insurancePolicyNumber = insPol.trim())) }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
